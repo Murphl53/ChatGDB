@@ -1,0 +1,7 @@
+main.c: In function 'main':
+main.c:5:5: warning: '__builtin_memcpy' writing 24 bytes into a region of size 8 overflows the destination [-Wstringop-overflow=]
+    5 |     strcpy(buf, "this string is too long");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:4:10: note: destination object 'buf' of size 8
+    4 |     char buf[8];
+      |          ^~~

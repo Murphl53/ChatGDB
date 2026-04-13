@@ -1,0 +1,22 @@
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+10
+20
+30
+40
+50
+0
+[Inferior 1 (process 1874) exited normally]
+No stack.
+1	#include <stdio.h>
+2	
+3	int main(void) {
+4	    int a[5] = {10, 20, 30, 40, 50};
+5	    for (int i = 0; i <= 5; i++) {   // BUG: should be i < 5
+6	        printf("%d\n", a[i]);
+7	    }
+8	    return 0;
+9	}
+No frame selected.
+No frame selected.

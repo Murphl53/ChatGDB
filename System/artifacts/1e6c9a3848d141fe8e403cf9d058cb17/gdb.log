@@ -1,0 +1,8 @@
+Breakpoint 1 at 0x1141: file main.c, line 3.
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Breakpoint 1, main () at main.c:3
+3	    int arr[5] = {1, 2, 3, 4, 5};
+#0  main () at main.c:3

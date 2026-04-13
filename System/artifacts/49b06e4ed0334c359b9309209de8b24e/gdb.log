@@ -1,0 +1,11 @@
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGSEGV, Segmentation fault.
+0x00005971af90c14d in main () at main.c:5
+5	    *p = 42; // BUG: writing through NULL
+#0  0x00005971af90c14d in main () at main.c:5
+#0  0x00005971af90c14d in main () at main.c:5
+5	    *p = 42; // BUG: writing through NULL
+p = 0x0

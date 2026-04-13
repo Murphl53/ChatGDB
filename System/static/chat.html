@@ -1,0 +1,600 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChatGDB</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ── top bar ── */
+    header {
+      flex-shrink: 0;
+      padding: 0 20px;
+      height: 52px;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      font-weight: 600;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #session-badge {
+      font-size: 12px;
+      font-weight: 400;
+      color: #fff;
+      background: #2a7a2a;
+      padding: 3px 10px;
+      border-radius: 99px;
+      display: none;
+    }
+
+    /* ── main split ── */
+    #main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    /* ── left: code editor ── */
+    #editor-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #e0e0e0;
+      background: #1e1e1e;
+      min-height: 0;
+    }
+
+    #editor-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #2d2d2d;
+      border-bottom: 1px solid #111;
+    }
+
+    #editor-filename {
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      color: #ccc;
+    }
+
+    #editor-upload-btn {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: #3a3a3a;
+      border: 1px solid #555;
+      border-radius: 6px;
+      color: #ccc;
+      cursor: pointer;
+    }
+    #editor-upload-btn:hover { background: #444; }
+
+    #code-editor {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 14px;
+      border: none;
+      outline: none;
+      resize: none;
+      tab-size: 4;
+    }
+
+    /* ── right: chat ── */
+    #chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── bubbles ── */
+    .bubble {
+      max-width: 90%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: #111;
+      color: white;
+      border-bottom-right-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .bubble.system {
+      align-self: flex-start;
+      background: white;
+      color: #111;
+      border: 1px solid #e0e0e0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.thinking {
+      align-self: flex-start;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-bottom-left-radius: 4px;
+      color: #999;
+      font-style: italic;
+    }
+
+    .bubble.file-pill {
+      align-self: flex-end;
+      background: #e8f0fe;
+      color: #1a3a6b;
+      border: 1px solid #b3c8f5;
+      font-size: 12px;
+      border-radius: 12px;
+      padding: 6px 12px;
+    }
+
+    .bubble.error {
+      align-self: flex-start;
+      background: #fff0f0;
+      border: 1px solid #fcc;
+      color: #900;
+      border-bottom-left-radius: 4px;
+    }
+
+    /* ── GDB card ── */
+    .gdb-card {
+      align-self: flex-start;
+      width: 100%;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      border-bottom-left-radius: 4px;
+      overflow: visible;
+      font-size: 13px;
+    }
+
+    .gdb-steps {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gdb-step {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .gdb-step code {
+      background: #f0f0f0;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .gdb-step .explanation { color: #444; padding-top: 1px; }
+
+    .gdb-output-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #888;
+      padding: 6px 12px 0;
+      text-transform: uppercase;
+    }
+
+    .gdb-output {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 8px 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+
+
+    }
+
+    /* ── build error ── */
+    .build-card {
+      align-self: flex-start;
+      width: 100%;
+      background: #fff8f0;
+      border: 1px solid #f5c080;
+      border-radius: 12px;
+      border-bottom-left-radius: 4px;
+      overflow: visible;
+      font-size: 13px;
+    }
+
+    .build-card .build-label { padding: 8px 12px 4px; font-weight: 600; color: #7a4000; }
+
+    .build-card pre {
+      background: #1e1e1e;
+      color: #f5c080;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 8px 12px;
+      white-space: pre-wrap;
+
+      max-height: 300px;
+      overflow-y: auto;
+      margin: 0;
+    }
+
+    /* ── input bar ── */
+    #input-area {
+      flex-shrink: 0;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    #file-badge {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: #e8f0fe;
+      border: 1px solid #b3c8f5;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #1a3a6b;
+    }
+    #file-badge.visible { display: flex; }
+    #file-badge .remove { cursor: pointer; font-size: 15px; color: #555; margin-left: auto; }
+
+    #input-row { display: flex; gap: 8px; align-items: flex-end; }
+    #file-input { display: none; }
+
+    #attach-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1px solid #ccc;
+      background: white;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: #555;
+    }
+    #attach-btn:hover { background: #f0f0f0; }
+    #attach-btn.has-file { border-color: #5a8dee; background: #e8f0fe; }
+
+    #user-input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      font-size: 13px;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      line-height: 1.4;
+      max-height: 100px;
+    }
+    #user-input:focus { border-color: #888; }
+
+    #send-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%; border: none;
+      background: #111; color: white;
+      cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    #send-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    #hint { font-size: 11px; color: #bbb; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  ChatGDB
+  <span id="session-badge">● Session active</span>
+</header>
+
+<div id="main">
+
+  <!-- LEFT: code editor -->
+  <div id="editor-pane">
+    <div id="editor-header">
+      <span id="editor-filename">no file loaded</span>
+      <button id="editor-upload-btn" onclick="document.getElementById('file-input').click()">📂 Open .c file</button>
+    </div>
+    <textarea id="code-editor" spellcheck="false" placeholder="// Your C code will appear here when you open a file.
+// You can also type or paste code directly."></textarea>
+  </div>
+
+  <!-- RIGHT: chat -->
+  <div id="chat-pane">
+    <div id="messages">
+      <div class="bubble system">
+        Open a <strong>.c file</strong> using the editor panel, describe what you want to debug, and hit send. I'll compile it, run GDB, and walk you through the output.
+      </div>
+    </div>
+
+    <div id="input-area">
+      <div id="file-badge">
+        <span>📄</span>
+        <span id="file-name-label"></span>
+        <span class="remove" onclick="removeFile()">✕</span>
+      </div>
+      <div id="input-row">
+        <input type="file" id="file-input" accept=".c" />
+        <button id="attach-btn" title="Attach .c file" onclick="document.getElementById('file-input').click()">📎</button>
+        <textarea id="user-input" rows="1" placeholder="Type GDB query here..."></textarea>
+        <button id="send-btn">&#8593;</button>
+      </div>
+      <div id="hint">Shift+Enter for new line · Enter to send</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const messagesEl    = document.getElementById("messages");
+  const inputEl       = document.getElementById("user-input");
+  const sendBtn       = document.getElementById("send-btn");
+  const fileInput     = document.getElementById("file-input");
+  const fileBadge     = document.getElementById("file-badge");
+  const fileNameLabel = document.getElementById("file-name-label");
+  const attachBtn     = document.getElementById("attach-btn");
+  const sessionBadge  = document.getElementById("session-badge");
+  const codeEditor    = document.getElementById("code-editor");
+  const editorFilename= document.getElementById("editor-filename");
+
+  let pendingFile     = null;
+  let pendingFileName = null;
+  let sessionId       = null;
+
+  // When a file is picked, load it into the editor AND queue it for send
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      codeEditor.value = e.target.result;
+      editorFilename.textContent = f.name;
+    };
+    reader.readAsText(f);
+
+    pendingFile = f;
+    pendingFileName = f.name;
+    fileNameLabel.textContent = f.name;
+    fileBadge.classList.add("visible");
+    attachBtn.classList.add("has-file");
+    fileInput.value = "";
+  });
+
+  function removeFile() {
+    pendingFile = null; pendingFileName = null;
+    fileBadge.classList.remove("visible");
+    attachBtn.classList.remove("has-file");
+  }
+
+  function scroll() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function addBubble(cls, text) {
+    const d = document.createElement("div");
+    d.className = "bubble " + cls;
+    d.textContent = text;
+    messagesEl.appendChild(d);
+    scroll();
+    return d;
+  }
+
+  function addFilePill(name) {
+    const d = document.createElement("div");
+    d.className = "bubble file-pill";
+    d.innerHTML = "📄 <strong>" + esc(name) + "</strong>";
+    messagesEl.appendChild(d); scroll();
+  }
+
+  function addThinking() {
+    const d = document.createElement("div");
+    d.className = "bubble thinking";
+    d.textContent = "Running GDB…";
+    messagesEl.appendChild(d); scroll();
+    return d;
+  }
+
+  function addGdbCard(steps, gdbOutput) {
+    const card = document.createElement("div");
+    card.className = "gdb-card";
+
+    if (steps && steps.length) {
+      const stepsDiv = document.createElement("div");
+      stepsDiv.className = "gdb-steps";
+      for (const s of steps) {
+        const row = document.createElement("div");
+        row.className = "gdb-step";
+        row.innerHTML = "<code>" + esc(s.command) + "</code><span class='explanation'>" + esc(s.explanation || "") + "</span>";
+        stepsDiv.appendChild(row);
+      }
+      card.appendChild(stepsDiv);
+    }
+
+    if (gdbOutput && gdbOutput.trim()) {
+      const label = document.createElement("div");
+      label.className = "gdb-output-label";
+      label.textContent = "GDB Output";
+      card.appendChild(label);
+
+      const out = document.createElement("div");
+      out.className = "gdb-output";
+      out.textContent = gdbOutput;
+      card.appendChild(out);
+    }
+
+    messagesEl.appendChild(card);
+    scroll();
+  }
+
+  function addBuildError(buildLog) {
+    const card = document.createElement("div");
+    card.className = "build-card";
+    card.innerHTML = "<div class='build-label'>⚠️ Compile failed</div><pre>" + esc(buildLog) + "</pre>";
+    messagesEl.appendChild(card); scroll();
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function setSession(id) {
+    sessionId = id;
+    sessionBadge.style.display = id ? "inline-block" : "none";
+  }
+
+  // Build a File object from the editor contents (for re-sends without re-uploading)
+  function editorAsFile() {
+    const code = codeEditor.value;
+    if (!code.trim()) return null;
+    const name = editorFilename.textContent !== "no file loaded" ? editorFilename.textContent : "main.c";
+    return new File([code], name, { type: "text/plain" });
+  }
+
+  async function send() {
+    const text = inputEl.value.trim();
+
+    // If no pending file but editor has code and no session, use editor contents
+    let file = pendingFile;
+    if (!file && !sessionId) {
+      file = editorAsFile();
+      if (file) pendingFileName = file.name;
+    }
+
+    if (!text && !file) return;
+    if (!file && !sessionId) { addBubble("error", "Please open a .c file or paste code in the editor first."); return; }
+
+    sendBtn.disabled = true;
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+
+    if (file && pendingFile) { addFilePill(pendingFileName); removeFile(); }
+    if (text) addBubble("user", text);
+
+    const thinking = addThinking();
+
+    try {
+      let data;
+
+      if (file) {
+        const fd = new FormData();
+        fd.append("file", file, file.name);
+        fd.append("request", text || "Run the program and show me what happens");
+        fd.append("flags", "-O0 -Wall -Wextra");
+        fd.append("run_args", "");
+        fd.append("stdin_text", "");
+        fd.append("timeout_sec", "8");
+        fd.append("create_session", "true");
+
+        const res = await fetch("/gdb/nl_debug", { method: "POST", body: fd });
+        data = await res.json();
+
+        if (!data.ok) {
+          thinking.remove();
+          addBuildError(data.build_log || "(no build log)");
+          return;
+        }
+
+        setSession(data.session_id);
+
+      } else {
+        const fd = new FormData();
+        fd.append("session_id", sessionId);
+        fd.append("request", text);
+        fd.append("read_timeout_sec", "8");
+
+        const res = await fetch("/gdb/session/nl_command", { method: "POST", body: fd });
+
+        if (res.status === 410) {
+          thinking.remove();
+          addBubble("error", "The GDB session has ended. Edit your code and send again to restart.");
+          setSession(null);
+          return;
+        }
+
+        data = await res.json();
+      }
+
+      thinking.remove();
+      addGdbCard(data.gdb_steps, data.gdb_output || data.output);
+
+      if (data.warnings && data.warnings.length) {
+        addBubble("system", "⚠️ " + data.warnings.join(" · "));
+      }
+
+    } catch (e) {
+      thinking.remove();
+      addBubble("error", "Error: " + e.message);
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.onclick = send;
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  inputEl.addEventListener("input", () => {
+    inputEl.style.height = "auto";
+    inputEl.style.height = inputEl.scrollHeight + "px";
+  });
+
+  // Tab key inserts spaces in editor
+  codeEditor.addEventListener("keydown", e => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = codeEditor.selectionStart;
+      codeEditor.value = codeEditor.value.substring(0, s) + "    " + codeEditor.value.substring(codeEditor.selectionEnd);
+      codeEditor.selectionStart = codeEditor.selectionEnd = s + 4;
+    }
+  });
+</script>
+
+</body>
+</html>

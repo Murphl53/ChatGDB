@@ -1,0 +1,6 @@
+Function "line_number" not defined in "main.c".
+Make breakpoint pending on future shared library load? (y or [n]) [answered N; input not from terminal]
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+Hello World1111111111[Inferior 1 (process 418) exited normally]

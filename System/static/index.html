@@ -1,0 +1,628 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatGDB - NL Debug</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 1100px; margin: 28px auto; padding: 0 16px; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      .muted { color: #666; font-size: 13px; }
+      .tabs { display: flex; gap: 8px; margin: 14px 0 18px; flex-wrap: wrap; }
+      .tab { border: 1px solid #ccc; padding: 8px 12px; border-radius: 10px; cursor: pointer; user-select: none; }
+      .tab.active { background: #f3f3f3; border-color: #999; }
+      .card { border: 1px solid #ddd; border-radius: 14px; padding: 14px; margin: 14px 0; }
+      label { font-weight: 600; display: block; margin: 10px 0 6px; }
+      input[type="text"], input[type="number"], textarea {
+        width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 10px;
+      }
+      textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      input[type="file"] { width: 100%; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+      .btns { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+      button { padding: 10px 14px; border: 1px solid #aaa; background: white; border-radius: 10px; cursor: pointer; }
+      button.primary { border-color: #666; background: #f7f7f7; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .pill { display: inline-block; padding: 2px 8px; border: 1px solid #ccc; border-radius: 999px; font-size: 12px; color: #444; }
+      pre { background: #f6f6f6; border: 1px solid #e5e5e5; padding: 12px; border-radius: 12px; overflow: auto; white-space: pre-wrap; }
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      a { color: #0b57d0; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .hidden { display: none; }
+      .ok { color: #0a6b2b; }
+      .err { color: #b00020; }
+      .warn { color: #8a5a00; }
+      code.k { background: #f0f0f0; padding: 1px 6px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>ChatGDB - NL debug</h1>
+    <div class="muted">
+      Upload <span class="pill">main.c</span>, compile in the container, optionally run, or debug via NL→GDB.
+    </div>
+
+    <div class="tabs">
+      <div id="tab-nl-compile" class="tab active">NL Compile</div>
+      <div id="tab-manual" class="tab">Manual Compile</div>
+      <div id="tab-nl-debug" class="tab">NL Debug (GDB)</div>
+    </div>
+
+    <div class="card">
+      <label>C file (.c)</label>
+      <input id="file" type="file" accept=".c" />
+
+      <!-- NL Compile -->
+      <div id="panel-nl-compile">
+        <label>Compile request (natural language)</label>
+        <input id="nl_request" type="text" value="Compile with debug symbols and warnings enabled" />
+
+        <div class="row3">
+          <div>
+            <label>NL mode</label>
+            <input id="nl_mode" type="text" value="strict" />
+            <div class="muted">Use <code class="k">strict</code> or <code class="k">permissive</code></div>
+          </div>
+          <div>
+            <label>Preferred output</label>
+            <input id="preferred_output" type="text" value="a.out" />
+          </div>
+          <div>
+            <label>Run after compile</label>
+            <label style="font-weight: 500;">
+              <input id="run_after_nl" type="checkbox" />
+              Run
+            </label>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Program args (optional)</label>
+            <input id="program_args_nl" type="text" placeholder="e.g. 10 foo bar" />
+          </div>
+          <div>
+            <label>Run timeout (seconds)</label>
+            <input id="run_timeout_nl" type="number" min="1" max="15" value="3" />
+          </div>
+        </div>
+
+        <label>stdin (optional)</label>
+        <textarea id="stdin_text_nl" rows="4" placeholder="Text piped to the program's stdin..."></textarea>
+      </div>
+
+      <!-- Manual Compile -->
+      <div id="panel-manual" class="hidden">
+        <label>GCC flags (don’t include -o)</label>
+        <input id="flags" type="text" value="-O2 -Wall -Wextra" />
+        <label>Output name</label>
+        <input id="output_name" type="text" value="a.out" />
+
+        <div class="row">
+          <div>
+            <label>Program args (optional)</label>
+            <input id="program_args_manual" type="text" placeholder="e.g. 10 foo bar" />
+          </div>
+          <div>
+            <label>Run timeout (seconds)</label>
+            <input id="run_timeout_manual" type="number" min="1" max="15" value="3" />
+          </div>
+        </div>
+
+        <label style="font-weight: 500;">
+          <input id="run_after_manual" type="checkbox" />
+          Run after compile
+        </label>
+
+        <label>stdin (optional)</label>
+        <textarea id="stdin_text_manual" rows="4" placeholder="Text piped to the program's stdin..."></textarea>
+      </div>
+
+      <!-- NL Debug (GDB) -->
+      <div id="panel-nl-debug" class="hidden">
+        <label>Debug request (natural language)</label>
+        <input id="debug_request" type="text" value="" />
+        <div class="muted">
+          Runs <code class="k">/gdb/nl_debug</code> in batch mode or (optionally) keeps an interactive session open.
+        </div>
+
+        <div class="row3">
+          <div>
+            <label>Compile flags (we force -g)</label>
+            <input id="debug_flags" type="text" value="-O0 -Wall -Wextra" />
+            <div class="muted">Don’t include <code class="k">-o</code>.</div>
+          </div>
+          <div>
+            <label>Run args (optional)</label>
+            <input id="debug_run_args" type="text" placeholder="e.g. 10 foo bar" />
+          </div>
+          <div>
+            <label>GDB timeout (seconds)</label>
+            <input id="debug_timeout" type="number" min="2" max="20" value="8" />
+          </div>
+        </div>
+
+        <label style="font-weight: 500; margin-top: 10px;">
+          <input id="debug_interactive" type="checkbox" />
+          Keep GDB open for more commands (interactive session)
+        </label>
+        <div class="muted">
+          When enabled, you can send additional <b>raw</b> GDB commands or <b>natural-language</b> commands that get converted to GDB.
+        </div>
+
+        <label>stdin (optional)</label>
+        <textarea id="debug_stdin" rows="4" placeholder="Text piped to the program's stdin..."></textarea>
+
+        <!-- Interactive Session Card -->
+        <div id="gdb_session_card" class="card hidden" style="margin-top: 14px;">
+          <h3 style="margin: 0 0 10px;">Interactive GDB</h3>
+          <div class="muted" style="margin-bottom: 10px;">
+            Session is active. You can send raw commands like <code class="k">bt</code>, <code class="k">info locals</code>,
+            or natural-language like “show me the backtrace and locals”.
+          </div>
+
+          <div class="row">
+            <div>
+              <label>Natural language (generates GDB commands)</label>
+              <input id="gdb_nl" type="text" placeholder="e.g. show me the call stack and local variables" />
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <div class="btns" style="margin-top: 0;">
+                <button id="btn-gdb-nl-send">Send (NL)</button>
+                <button id="btn-gdb-history">Show history</button>
+                <button id="btn-gdb-close">Close session</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top: 10px;">
+            <div>
+              <label>Raw GDB command</label>
+              <input id="gdb_command" type="text" placeholder="e.g. bt" />
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <div class="btns" style="margin-top: 0;">
+                <button id="btn-gdb-send">Send (raw)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="btn-go" class="primary">Run</button>
+        <span id="status" class="muted">Ready.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="split">
+        <div>
+          <h3 style="margin: 0 0 8px;">Build log</h3>
+          <pre id="build_log">(none yet)</pre>
+        </div>
+        <div>
+          <h3 style="margin: 0 0 8px;">Run / Debug output</h3>
+          <pre id="run_log">(none yet)</pre>
+        </div>
+      </div>
+
+      <div id="details" class="card hidden" style="margin-top: 14px;">
+        <h3 style="margin: 0 0 10px;">Details</h3>
+        <div id="details_body" class="muted"></div>
+      </div>
+
+      <p id="download"></p>
+    </div>
+
+    <script>
+      // Tabs + mode
+      const tabNlCompile = document.getElementById("tab-nl-compile");
+      const tabManual = document.getElementById("tab-manual");
+      const tabNlDebug = document.getElementById("tab-nl-debug");
+
+      const panelNlCompile = document.getElementById("panel-nl-compile");
+      const panelManual = document.getElementById("panel-manual");
+      const panelNlDebug = document.getElementById("panel-nl-debug");
+
+      const btnGo = document.getElementById("btn-go");
+      const statusEl = document.getElementById("status");
+      const buildLogEl = document.getElementById("build_log");
+      const runLogEl = document.getElementById("run_log");
+      const dlEl = document.getElementById("download");
+
+      const details = document.getElementById("details");
+      const detailsBody = document.getElementById("details_body");
+
+      const fileEl = document.getElementById("file");
+
+      let mode = "nl_compile";
+      let gdbSessionId = null;
+
+      function clearOutputs() {
+        buildLogEl.textContent = "(none yet)";
+        runLogEl.textContent = "(none yet)";
+        dlEl.textContent = "";
+        gdbSessionId = null;
+        const gdbCard = document.getElementById("gdb_session_card");
+        if (gdbCard) gdbCard.classList.add("hidden");
+        details.classList.add("hidden");
+        detailsBody.innerHTML = "";
+      }
+
+      function setStatus(msg, cls="muted") {
+        statusEl.className = cls;
+        statusEl.textContent = msg;
+      }
+
+      function setDownload(url) {
+        if (!url) { dlEl.textContent = ""; return; }
+        const a = document.createElement("a");
+        a.href = url;
+        a.textContent = "Download binary";
+        dlEl.innerHTML = "";
+        dlEl.appendChild(a);
+      }
+
+      function setDetails(html) {
+        detailsBody.innerHTML = html;
+        details.classList.remove("hidden");
+      }
+
+      function setMode(m) {
+        mode = m;
+
+        tabNlCompile.classList.toggle("active", m === "nl_compile");
+        tabManual.classList.toggle("active", m === "manual");
+        tabNlDebug.classList.toggle("active", m === "nl_debug");
+
+        panelNlCompile.classList.toggle("hidden", m !== "nl_compile");
+        panelManual.classList.toggle("hidden", m !== "manual");
+        panelNlDebug.classList.toggle("hidden", m !== "nl_debug");
+
+        if (m === "nl_compile") btnGo.textContent = "Compile (NL)";
+        if (m === "manual") btnGo.textContent = "Compile (Manual)";
+        if (m === "nl_debug") btnGo.textContent = "Debug (NL → GDB)";
+
+        clearOutputs();
+        setStatus("Ready.", "muted");
+      }
+
+      tabNlCompile.onclick = () => setMode("nl_compile");
+      tabManual.onclick = () => setMode("manual");
+      tabNlDebug.onclick = () => setMode("nl_debug");
+
+      async function postForm(url, formData) {
+        const res = await fetch(url, { method: "POST", body: formData });
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          const text = await res.text();
+          throw new Error(`Server returned non-JSON: ${text.slice(0, 300)}`);
+        }
+        if (!res.ok) {
+          const detail = data?.detail ? String(data.detail) : JSON.stringify(data);
+          throw new Error(detail);
+        }
+        return data;
+      }
+
+      async function getJson(url) {
+        const res = await fetch(url, { method: "GET" });
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          const text = await res.text();
+          throw new Error(`Server returned non-JSON: ${text.slice(0, 300)}`);
+        }
+        if (!res.ok) {
+          const detail = data?.detail ? String(data.detail) : JSON.stringify(data);
+          throw new Error(detail);
+        }
+        return data;
+      }
+
+      function appendRunLog(text) {
+        if (!text) return;
+        if (runLogEl.textContent === "(none yet)") runLogEl.textContent = "";
+        runLogEl.textContent += text;
+        if (!runLogEl.textContent.endsWith("\n")) runLogEl.textContent += "\n";
+      }
+
+      // tiny html escaper
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      btnGo.onclick = async () => {
+        clearOutputs();
+
+        const f = fileEl.files?.[0];
+        if (!f) {
+          setStatus("Please choose a .c file first.", "err");
+          return;
+        }
+
+        btnGo.disabled = true;
+        setStatus("Working...", "muted");
+
+        try {
+          if (mode === "manual") {
+            const flags = document.getElementById("flags").value || "";
+            const outputName = document.getElementById("output_name").value || "a.out";
+            const runAfter = document.getElementById("run_after_manual").checked;
+            const programArgs = document.getElementById("program_args_manual").value || "";
+            const stdinText = document.getElementById("stdin_text_manual").value || "";
+            const runTimeout = document.getElementById("run_timeout_manual").value || "3";
+
+            const fd = new FormData();
+            fd.append("file", f);
+            fd.append("flags", flags);
+            fd.append("output_name", outputName);
+            fd.append("run_after", runAfter ? "true" : "false");
+            fd.append("program_args", programArgs);
+            fd.append("stdin_text", stdinText);
+            fd.append("run_timeout_sec", runTimeout);
+
+            const data = await postForm("/compile", fd);
+
+            if (!data.ok) {
+              buildLogEl.textContent = data.build_log || "(no build log)";
+              runLogEl.textContent = "(not run)";
+              setStatus("Compilation failed.", "err");
+              return;
+            }
+
+            buildLogEl.textContent = data.build_log || "(no build log)";
+            if (typeof data.run_log === "string") {
+              runLogEl.textContent = (data.run_log || "(no output)") + `\n\n[exit code: ${data.run_exit_code}]`;
+            } else {
+              runLogEl.textContent = "(not run)";
+            }
+
+            setDownload(data.download_url);
+            setStatus("Done.", "ok");
+            return;
+          }
+
+          if (mode === "nl_compile") {
+            const nlRequest = document.getElementById("nl_request").value || "";
+            const nlMode = document.getElementById("nl_mode").value || "strict";
+            const preferredOutput = document.getElementById("preferred_output").value || "a.out";
+            const runAfter = document.getElementById("run_after_nl").checked;
+            const programArgs = document.getElementById("program_args_nl").value || "";
+            const stdinText = document.getElementById("stdin_text_nl").value || "";
+            const runTimeout = document.getElementById("run_timeout_nl").value || "3";
+
+            const fd = new FormData();
+            fd.append("file", f);
+            fd.append("request", nlRequest);
+            fd.append("mode", nlMode);
+            fd.append("preferred_output", preferredOutput);
+            fd.append("run_after", runAfter ? "true" : "false");
+            fd.append("program_args", programArgs);
+            fd.append("stdin_text", stdinText);
+            fd.append("run_timeout_sec", runTimeout);
+
+            const data = await postForm("/gcc/nl_compile", fd);
+
+            buildLogEl.textContent = data.build_log || "(no build log)";
+            if (!data.ok) {
+              runLogEl.textContent = "(not run)";
+              setStatus("Compilation failed.", "err");
+            } else {
+              if (typeof data.run_log === "string") {
+                runLogEl.textContent = (data.run_log || "(no output)") + `\n\n[exit code: ${data.run_exit_code}]`;
+              } else {
+                runLogEl.textContent = "(not run)";
+              }
+              setDownload(data.download_url);
+              setStatus("Done.", "ok");
+            }
+
+            // show NL compile details
+            const warns = Array.isArray(data.warnings) ? data.warnings : [];
+            setDetails(`
+              <div><b>Model command:</b> ${escapeHtml(data.gcc_command || "(none)")}</div>
+              <div><b>Executed command:</b> ${escapeHtml(data.effective_gcc_command || "(none)")}</div>
+              <div><b>Confidence:</b> ${escapeHtml(String(data.confidence ?? ""))}</div>
+              <div><b>Warnings:</b> ${escapeHtml(warns.length ? warns.join(" | ") : "(none)")}</div>
+            `);
+
+            return;
+          }
+
+          // NL Debug (GDB)
+          if (mode === "nl_debug") {
+            const debugReq = document.getElementById("debug_request").value || "";
+            const flags = document.getElementById("debug_flags").value || "";
+            const runArgs = document.getElementById("debug_run_args").value || "";
+            const stdinText = document.getElementById("debug_stdin").value || "";
+            const timeoutSec = document.getElementById("debug_timeout").value || "8";
+            const interactive = document.getElementById("debug_interactive").checked;
+
+            const fd = new FormData();
+            fd.append("file", f);
+            fd.append("request", debugReq);
+            fd.append("flags", flags);
+            fd.append("run_args", runArgs);
+            fd.append("stdin_text", stdinText);
+            fd.append("timeout_sec", timeoutSec);
+            fd.append("create_session", interactive ? "true" : "false");
+
+            const data = await postForm("/gdb/nl_debug", fd);
+
+            // Build log and gdb output
+            buildLogEl.textContent = data.build_log || "(no build log)";
+            runLogEl.textContent = data.gdb_output || "(no gdb output)";
+
+            // If the backend created an interactive GDB session, show controls
+            if (data.session_id) {
+              gdbSessionId = data.session_id;
+              const gdbCard = document.getElementById("gdb_session_card");
+              if (gdbCard) gdbCard.classList.remove("hidden");
+            } else {
+              gdbSessionId = null;
+              const gdbCard = document.getElementById("gdb_session_card");
+              if (gdbCard) gdbCard.classList.add("hidden");
+            }
+
+            setDownload(data.download_url);
+
+            const steps = Array.isArray(data.gdb_steps) ? data.gdb_steps : [];
+            const warns = Array.isArray(data.warnings) ? data.warnings : [];
+
+            let stepsHtml = "(none)";
+            if (steps.length) {
+              stepsHtml = steps.map((s, i) => {
+                const cmd = s.command ?? "";
+                const exp = s.explanation ?? "";
+                return `
+                  <div style="margin:10px 0 12px;">
+                    <div><b>${i+1}.</b> <code class="k">${escapeHtml(cmd)}</code></div>
+                    <div class="muted" style="margin-top:4px;">${escapeHtml(exp || "(no explanation)")}</div>
+                  </div>
+                `;
+              }).join("");
+            }
+
+            setDetails(`
+              <div><b>GDB steps (command + explanation):</b></div>
+              <div style="margin-top:6px;">${stepsHtml}</div>
+              <div><b>Confidence:</b> ${escapeHtml(String(data.confidence ?? ""))}</div>
+              <div><b>Warnings:</b> ${escapeHtml(warns.length ? warns.join(" | ") : "(none)")}</div>
+            `);
+
+            setStatus("Done.", "ok");
+            return;
+          }
+
+        } catch (e) {
+          setStatus(String(e.message || e), "err");
+        } finally {
+          btnGo.disabled = false;
+        }
+      };
+
+      // --- Interactive GDB helpers ---
+      async function gdbSessionCommand(cmd) {
+        if (!gdbSessionId) throw new Error("No active GDB session.");
+        const fd = new FormData();
+        fd.append("session_id", gdbSessionId);
+        fd.append("command", cmd);
+        fd.append("read_timeout_sec", "8");
+        return await postForm("/gdb/session/command", fd);
+      }
+
+      // NEW: NL -> GDB within the interactive session
+      async function gdbSessionNlCommand(nlText) {
+        if (!gdbSessionId) throw new Error("No active GDB session.");
+        const fd = new FormData();
+        fd.append("session_id", gdbSessionId);
+        fd.append("request", nlText);
+        fd.append("read_timeout_sec", "8");
+        return await postForm("/gdb/session/nl_command", fd);
+      }
+
+      async function gdbSessionClose() {
+        if (!gdbSessionId) return;
+        const fd = new FormData();
+        fd.append("session_id", gdbSessionId);
+        try { await postForm("/gdb/session/close", fd); } catch {}
+        gdbSessionId = null;
+        const gdbCard = document.getElementById("gdb_session_card");
+        if (gdbCard) gdbCard.classList.add("hidden");
+      }
+
+      // Wire buttons
+      const btnGdbSend = document.getElementById("btn-gdb-send");
+      const btnGdbClose = document.getElementById("btn-gdb-close");
+      const gdbCmdInput = document.getElementById("gdb_command");
+
+      const btnGdbNlSend = document.getElementById("btn-gdb-nl-send");
+      const gdbNlInput = document.getElementById("gdb_nl");
+      const btnGdbHistory = document.getElementById("btn-gdb-history");
+
+
+      if (btnGdbSend && gdbCmdInput) {
+        btnGdbSend.onclick = async () => {
+          try {
+            const cmd = (gdbCmdInput.value || "").trim();
+            if (!cmd) return;
+            gdbCmdInput.value = "";
+            appendRunLog(`\n(gdb) ${cmd}`);
+            const resp = await gdbSessionCommand(cmd);
+            appendRunLog(resp.output || "(no output)");
+          } catch (e) {
+            appendRunLog(`[error] ${String(e.message || e)}`);
+          }
+        };
+      }
+
+      if (btnGdbNlSend && gdbNlInput) {
+        btnGdbNlSend.onclick = async () => {
+          try {
+            const text = (gdbNlInput.value || "").trim();
+            if (!text) return;
+            gdbNlInput.value = "";
+            appendRunLog(`\n[NL] ${text}`);
+
+            const resp = await gdbSessionNlCommand(text);
+
+            // Optional: print what the model generated for transparency
+            if (Array.isArray(resp.gdb_commands) && resp.gdb_commands.length) {
+              setDetails(`
+                <div><b>Generated GDB commands:</b></div>
+                <div>${resp.gdb_commands.map(c => `<code>${escapeHtml(c)}</code>`).join("<br>")}</div>
+            `);
+            }
+
+            appendRunLog(resp.output || "(no output)");
+          } catch (e) {
+            appendRunLog(`[error] ${String(e.message || e)}`);
+          }
+        };
+      }
+
+      if (btnGdbClose) {
+        btnGdbClose.onclick = async () => {
+          await gdbSessionClose();
+          appendRunLog("[gdb session closed]");
+        };
+      }
+
+      if (btnGdbHistory) {
+        btnGdbHistory.onclick = async () => {
+          try {
+            if (!gdbSessionId) throw new Error("No active GDB session.");
+            const data = await getJson(`/gdb/session/history?session_id=${encodeURIComponent(gdbSessionId)}&limit=500`);
+
+            const hist = Array.isArray(data.history) ? data.history : [];
+            appendRunLog(`\n[history] ${hist.length} commands:`);
+
+            for (const h of hist) {
+              const src = h.source ?? "";
+              const cmd = h.command ?? "";
+              appendRunLog(`- (${src}) ${cmd}`);
+            }
+          } catch (e) {
+            appendRunLog(`[error] ${String(e.message || e)}`);
+          }
+        };
+      }
+
+
+      // init
+      setMode("nl_debug");
+    </script>
+  </body>
+</html>

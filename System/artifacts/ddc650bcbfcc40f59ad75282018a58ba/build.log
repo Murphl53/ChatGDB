@@ -1,0 +1,13 @@
+main.c: In function 'main':
+main.c:5:13: warning: format '%d' expects argument of type 'int *', but argument 2 has type 'int' [-Wformat=]
+    5 |     scanf("%d", x);
+      |            ~^   ~
+      |             |   |
+      |             |   int
+      |             int *
+main.c:5:5: warning: 'x' is used uninitialized [-Wuninitialized]
+    5 |     scanf("%d", x);
+      |     ^~~~~~~~~~~~~~
+main.c:3:9: note: 'x' was declared here
+    3 |     int x;
+      |         ^

@@ -1,0 +1,10 @@
+Breakpoint 1 at 0x113d: file main.c, line 8.
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Breakpoint 1, main () at main.c:8
+8	    printf("Hello World");
+10	    return 0;
+11	}
+No locals.

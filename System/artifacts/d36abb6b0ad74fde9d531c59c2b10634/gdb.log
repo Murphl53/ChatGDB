@@ -1,0 +1,8 @@
+Breakpoint 1 at 0x117d: file main.c, line 10.
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGFPE, Arithmetic exception.
+0x0000624828207167 in divide (a=10, b=0) at main.c:5
+5	    int result = a / b;

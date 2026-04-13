@@ -1,0 +1,16 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGFPE, Arithmetic exception.
+0x00006138b7774167 in divide (a=10, b=0) at main.c:5
+5	    int result = a / b;
+#0  0x00006138b7774167 in divide (a=10, b=0) at main.c:5
+#1  0x00006138b7774195 in process (x=3) at main.c:11
+#2  0x00006138b7774209 in main (argc=1, argv=0x7ffd286a0be8) at main.c:23
+#0  0x00006138b7774167 in divide (a=10, b=0) at main.c:5
+5	    int result = a / b;
+result = 0
+#1  0x00006138b7774195 in process (x=3) at main.c:11
+11	    int z = divide(10, y);
+y = 0
+z = 1046942480

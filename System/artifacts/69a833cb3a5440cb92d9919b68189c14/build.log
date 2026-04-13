@@ -1,0 +1,7 @@
+main.c: In function 'main':
+main.c:7:5: warning: pointer 'p' used after 'free' [-Wuse-after-free]
+    7 |     printf("%d\n", *p);
+      |     ^~~~~~~~~~~~~~~~~~
+main.c:6:5: note: call to 'free' here
+    6 |     free(p);
+      |     ^~~~~~~

@@ -1,0 +1,7 @@
+Breakpoint 1 at 0x1163: file main.c, line 5.
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Breakpoint 1, divide (a=10, b=0) at main.c:5
+5	    int result = a / b;

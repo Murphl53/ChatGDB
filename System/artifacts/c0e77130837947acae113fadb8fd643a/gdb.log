@@ -1,0 +1,13 @@
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Program received signal SIGFPE, Arithmetic exception.
+0x000059333e09f167 in divide (a=10, b=0) at main.c:5
+5	    int result = a / b;
+#0  0x000059333e09f167 in divide (a=10, b=0) at main.c:5
+#1  0x000059333e09f195 in process (x=3) at main.c:11
+#2  0x000059333e09f209 in main (argc=1, argv=0x7ffcc6072d58) at main.c:23
+result = 0
+a = 10
+b = 0
